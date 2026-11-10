@@ -2,16 +2,21 @@
 
 Односторінковий сайт сервісу **navichno** — сайти пам’яті та QR-коди на пам’ятники. Історія життя, фото й спогади відкриваються одним наведенням камери на QR-код, у будь-якому місці й через багато років.
 
-Статичний сайт без збірки та залежностей: HTML, CSS і ванільний JavaScript.
+Статичний сайт без збірки та залежностей: HTML, CSS і ванільний JavaScript. Хоститься на Cloudflare Pages, домен https://navichno.in.ua.
 
 ## Структура
 
 ```
-index.html              сторінка (uk)
-css/style.css           усі стилі, 15 розділів (див. нижче)
-js/main.js              інтерактив: тема, меню, слайдер, прев’ю оформлення
-assets/icons/           favicon
-assets/images/qr.webp   QR-код для hero-сцени
+index.html                      сторінка (uk), SEO-теги та JSON-LD у <head>
+css/style.css                   усі стилі, 15 розділів (див. нижче)
+js/main.js                      інтерактив: тема, меню, слайдер, прев’ю оформлення
+robots.txt                      дозвіл на індексацію + посилання на sitemap
+sitemap.xml                     карта сайту (одна адреса)
+assets/icons/                   favicon 16/32 та apple-touch-icon 180
+assets/images/qr.webp           QR-код для hero-сцени
+assets/images/og.png            картинка для Open Graph / Telegram / Instagram-прев’ю
+bot/                            Telegram-бот (окремий сервіс)
+compose.yaml                    локальний nginx для сайту + сервіс бота
 ```
 
 `css/style.backup.css` — локальна страховка перед рефакторингом, у git не потрапляє (`.gitignore`).
@@ -24,6 +29,44 @@ assets/images/qr.webp   QR-код для hero-сцени
 python3 -m http.server 8000
 # http://localhost:8000
 ```
+
+або через Docker (`docker compose up -d navichno`, сайт на http://localhost:8088).
+
+## Публікація
+
+Сайт деплоїться на Cloudflare Pages з гілки `main` цього репозиторію: пуш у `main` — і за хвилину зміни на https://navichno.in.ua. Окремої збірки немає, Pages віддає файли як є.
+
+Налаштування в Cloudflare, які не лежать у коді:
+
+- **Always Use HTTPS** увімкнено (SSL/TLS → Edge Certificates).
+- **Redirect Rule** `www.navichno.in.ua` → `https://navichno.in.ua` (301, шлях і query зберігаються). Разом із попереднім пунктом усі чотири варіанти адреси (http/https, з www і без) ведуть одним 301 на канонічний `https://navichno.in.ua/`.
+- Cloudflare автоматично дописує свій блок Content Signals на початок `robots.txt` — це нормально, наш файл іде після нього.
+
+Перевірка після змін у правилах:
+
+```sh
+curl -sI http://www.navichno.in.ua/ | grep -iE 'HTTP|location'
+# очікується 301 → https://navichno.in.ua/
+```
+
+## SEO
+
+Усе SEO живе в `<head>` файлу `index.html`, окремих інструментів немає.
+
+| Що | Де | Правило |
+| --- | --- | --- |
+| `<title>` і `meta description` | `<head>` | title до ~60 символів, description до ~155; у них ключові фрази «сайти пам’яті», «QR-коди на пам’ятники» |
+| `<link rel="canonical">` | `<head>` | завжди `https://navichno.in.ua/` без www |
+| Open Graph + Twitter Card | `<head>` | картинка `assets/images/og.png`, пропорція 1.91:1; `og:image:width/height` мають збігатися з реальним розміром файлу |
+| JSON-LD `Organization` | `<head>` | телефон, email, Instagram і Telegram-бот — ті самі, що в розділі «Контакти в коді» |
+| `robots.txt` | корінь | `Allow: /` і `Sitemap:` |
+| `sitemap.xml` | корінь | одна адреса; оновлюйте `<lastmod>` при суттєвих змінах контенту |
+| Заголовки | `<body>` | один `h1` у hero, `h2` на секцію, `h3` на картку; макет сторінки пам’яті в блоці «Оформлення» не має бути заголовком |
+| `alt` у картинок | `<body>` | у QR-коду змістовний alt, декоративним SVG — `aria-hidden` |
+
+Якщо міняєте телефон, email або соцмережі — правте в трьох місцях одночасно: JSON-LD, секція `#contact`, футер.
+
+Після реєстрації в Google Search Console подайте туди `sitemap.xml` і повторюйте це після суттєвих змін контенту.
 
 ## Секції сторінки
 
@@ -104,8 +147,10 @@ python3 -m http.server 8000
 ## Контакти в коді
 
 - Instagram: https://www.instagram.com/navichno.in.ua/
-- Телефон: +380 73 982 83 38
-- Telegram-бот і сторінка оферти поки `href="#"` — заглушки, замінити перед публікацією.
+- Telegram-бот: https://t.me/navichno_in_ua_bot
+- Телефон: +380 93 524 99 70 (`tel:+380935249970`)
+- Email: navichnoinua@gmail.com
+- Посилання «Договір публічної оферти» у футері поки `href="#"` — заглушка, замінити, коли з’явиться сторінка.
 
 ## Telegram-бот
 
@@ -124,6 +169,6 @@ python3 -m http.server 8000
 1. Створіть бота в @BotFather, скопіюйте `bot/.env.example` у `bot/.env` і впишіть токен.
 2. Додайте бота в групу компанії, надішліть там `/id` і впишіть `GROUP_CHAT_ID` (і `GROUP_THREAD_ID`, якщо в групі є теми).
 3. `docker compose up -d --build bot`.
-4. Вставте посилання `https://t.me/<ім’я_бота>` замість `href="#"` у трьох кнопках «Telegram-бот» в `index.html`.
+4. Якщо ім’я бота зміниться, оновіть посилання `https://t.me/navichno_in_ua_bot` у трьох кнопках «Telegram-бот» в `index.html` та в JSON-LD.
 
 Дані бота (SQLite зі зв’язком «повідомлення в групі → користувач») лежать у `bot/data/`, у git не потрапляють.
