@@ -47,7 +47,7 @@ _thread = os.environ.get("GROUP_THREAD_ID", "").strip()
 GROUP_THREAD_ID = int(_thread) if _thread else None
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
 SITE_URL = os.environ.get("SITE_URL", "https://navichno.in.ua")
-PHONE = os.environ.get("PHONE", "+380 73 982 83 38")
+PHONE = os.environ.get("PHONE", "+380 93 524 99 70")
 INSTAGRAM = os.environ.get("INSTAGRAM", "https://www.instagram.com/navichno.in.ua/")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
